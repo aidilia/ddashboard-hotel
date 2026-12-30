@@ -166,6 +166,32 @@ div[data-testid="stAlert"] {
 footer {
     visibility: hidden;
 }
+
+/* tema burgundy dan emas, tanpa putih */
+.stApp, [data-testid="stHeader"] { background: #4A1D2A !important; }
+[data-testid="stSidebar"] { background: #3A1420 !important; border-right: 2px solid #C6A15B; }
+.hero { background: #3A1420; }
+[data-testid="stMain"] .section-title, [data-testid="stMain"] h1, [data-testid="stMain"] h4,
+[data-testid="stMain"] li, [data-testid="stMain"] li strong,
+[data-testid="stMain"] [data-testid="stWidgetLabel"] *, [data-testid="stCaptionContainer"] * { color: #F3E2B8 !important; }
+.kpi, div[data-testid="stMetric"], [data-testid="stTable"] table { background: #E3C887 !important; border-color: #C6A15B !important; }
+[data-testid="stMain"] div[data-testid="stMetric"] *, [data-testid="stMain"] [data-testid="stTable"] *,
+.kpi * { color: #4A1D2A !important; }
+[data-testid="stTable"] th, [data-testid="stTable"] td { border-color: #B8924A !important; }
+[data-baseweb="select"] > div, [data-baseweb="popover"] ul, .stDownloadButton button { background: #E3C887 !important; }
+[data-baseweb="select"] *, [data-baseweb="popover"] li, .stDownloadButton button * { color: #4A1D2A !important; }
+[data-testid="stSidebar"] [data-testid="stFileUploader"] section { background: #E3C887; }
+[data-testid="stSidebar"] [data-testid="stFileUploader"] button { background: #4A1D2A !important; }
+[data-testid="stSidebar"] [data-testid="stFileUploader"] button * { color: #F3E2B8 !important; }
+[data-testid="stDataFrame"] { filter: sepia(1) saturate(1.4) brightness(.92); }
+[data-testid="stSelectbox"] div, [data-testid="stSelectbox"] input {
+    background-color: #E3C887 !important; color: #4A1D2A !important; }
+[data-testid="stSelectbox"] svg { fill: #4A1D2A !important; }
+[data-testid="stSelectboxVirtualDropdown"], [role="listbox"], [role="option"] {
+    background-color: #E3C887 !important; color: #4A1D2A !important; }
+[data-testid="stSelectbox"] [data-testid="stWidgetLabel"],
+[data-testid="stSelectbox"] [data-testid="stWidgetLabel"] div {
+    background-color: transparent !important; color: #F3E2B8 !important; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -191,15 +217,28 @@ def format_number(value):
 
 
 def make_chart_white(fig):
+    """Warna emas-burgundy dan jarak label agar tidak bertumpuk."""
+    names = {"hotel_name": "Hotel", "market_segment": "Segmen pasar",
+             "deposit_type": "Tipe deposit", "Cancellation Rate": "Pembatalan (%)",
+             "Rate": "Pembatalan (%)"}
     fig.update_layout(
-        paper_bgcolor="#FFFCF7",
-        plot_bgcolor="#FFFCF7",
-        font_color="#4A1D2A",
-        margin=dict(l=15, r=15, t=60, b=15),
-        title_font_color="#4A1D2A"
+        paper_bgcolor="#E3C887", plot_bgcolor="#E3C887",
+        font=dict(color="#4A1D2A", size=13),
+        title=dict(x=0.02, xanchor="left", font=dict(color="#4A1D2A", size=16)),
+        margin=dict(l=20, r=30, t=70, b=30), height=430,
     )
-    fig.update_xaxes(tickfont_color="#4A1D2A", title_font_color="#4A1D2A")
-    fig.update_yaxes(tickfont_color="#4A1D2A", title_font_color="#4A1D2A")
+    for axis in (fig.update_xaxes, fig.update_yaxes):
+        axis(automargin=True, title_standoff=18, gridcolor="#C6A15B",
+             tickfont_color="#4A1D2A", title_font_color="#4A1D2A")
+    fig.for_each_xaxis(lambda a: a.update(title_text=names.get(a.title.text, a.title.text)))
+    fig.for_each_yaxis(lambda a: a.update(title_text=names.get(a.title.text, a.title.text)))
+    # grafik batang mendatar: nama kategori sudah jelas, judul sumbu dibuang
+    if any(getattr(t, "orientation", None) == "h" for t in fig.data):
+        fig.update_yaxes(title_text="")
+    if fig.layout.title.text:
+        fig.update_layout(title_text=fig.layout.title.text
+                          .replace("market_segment", "Market Segment")
+                          .replace("deposit_type", "Deposit Type"))
     return fig
 
 
@@ -436,7 +475,7 @@ if page == "🎯 KPI":
          ok["nilai"].mean(), ">=", 350),
     ]
     table = pd.DataFrame([{
-        "KPI": name, "Rumus": formula, "Aktual": f"{value:.2f}", "Target": f"{op} {target}",
+        "KPI": name, "Rumus": formula, "Aktual": f"{value:.2f}", "Target": f"{'≤' if op == '<=' else '≥'} {target}",
         "Status": "✅ Tercapai" if (value <= target if op == "<=" else value >= target)
         else "❌ Tidak tercapai"
     } for name, formula, value, op, target in rows])
